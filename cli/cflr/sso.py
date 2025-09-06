@@ -21,20 +21,22 @@ app = typer.Typer(
 
 API_BASE_URL = "https://api.cloudflare.com/client/v4"
 
+
 def _validate_env_vars():
     """Validate required environment variables"""
     cloudflare_email = os.environ.get("CLOUDFLARE_EMAIL")
     cloudflare_api_key = os.environ.get("CLOUDFLARE_API_KEY")
-    
+
     if not cloudflare_email:
         print("Missing [bold red]CLOUDFLARE_EMAIL[/bold red] environment variable.")
         sys.exit(1)
-    
+
     if not cloudflare_api_key:
         print("Missing [bold red]CLOUDFLARE_API_KEY[/bold red] environment variable.")
         sys.exit(1)
-    
+
     return cloudflare_email, cloudflare_api_key
+
 
 def _get_auth_headers():
     """Get authentication headers with validated environment variables"""
