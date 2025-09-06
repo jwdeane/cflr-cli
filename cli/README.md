@@ -120,6 +120,10 @@ Manage account-level tokens for an account. Requires Global API Key auth (same e
 ```sh
 $ cflr tokens --help
 $ cflr tokens list :account_id
-$ cflr tokens delete :account_id :token_id   # non-interactive
-$ cflr tokens delete :account_id             # interactive pick + confirm
+$ cflr tokens delete :account_id :token_id            # delete by ID (non-interactive)
+$ cflr tokens delete :account_id :id1 :id2 -y         # delete multiple by IDs (skips confirm)
+$ cflr tokens delete :account_id                      # interactive multi-select + confirm
 ```
+
+Notes:
+- The list view includes Created and Last Used columns (UTC, YYYY-MM-DD HH:MM).
