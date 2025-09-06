@@ -109,6 +109,7 @@ In this instance, **disabling** the associated SSO email domain(s) will allow us
 ```sh
 $ cflr sso --help
 $ cflr sso list :account_id
+$ cflr sso list :account_id --json   # raw JSON output
 $ cflr sso disable :account_id  # an interactive pick list is returned
 $ cflr sso enable :account_id   # an interactive pick list is returned
 ```

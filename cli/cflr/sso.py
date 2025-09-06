@@ -73,7 +73,11 @@ def _get_sso_connectors(account_id: str):
 
 
 @app.command(name="disable")
-def disable_sso(account_id: str, debug: bool = False):
+def disable_sso(
+    account_id: str,
+    json_out: bool = typer.Option(False, "--json", help="Output raw JSON"),
+    debug: bool = False,
+):
     """
     Disable an SSO email domain
     """
@@ -97,9 +101,9 @@ def disable_sso(account_id: str, debug: bool = False):
     ).raise_for_status()
     data = r.json()
 
-    if debug:
+    if json_out or debug:
         print_json(data=data)
-        raise typer.Exit(1)
+        raise typer.Exit(0)
 
     print(
         f":sparkles: Success, SSO [bold red]disabled[/bold red] for [bold]{sso_domain}[/bold]"
@@ -107,7 +111,11 @@ def disable_sso(account_id: str, debug: bool = False):
 
 
 @app.command(name="enable")
-def enable_sso(account_id: str, debug: bool = False):
+def enable_sso(
+    account_id: str,
+    json_out: bool = typer.Option(False, "--json", help="Output raw JSON"),
+    debug: bool = False,
+):
     """
     Enable an SSO email domain
     """
@@ -131,9 +139,9 @@ def enable_sso(account_id: str, debug: bool = False):
     ).raise_for_status()
     data = r.json()
 
-    if debug:
+    if json_out or debug:
         print_json(data=data)
-        raise typer.Exit(1)
+        raise typer.Exit(0)
 
     print(
         f":sparkles: Success, SSO [bold green]enabled[/bold green] for [bold]{sso_domain}[/bold]"
@@ -141,15 +149,19 @@ def enable_sso(account_id: str, debug: bool = False):
 
 
 @app.command(name="list")
-def list_sso_connectors(account_id: str, debug: bool = False):
+def list_sso_connectors(
+    account_id: str,
+    json_out: bool = typer.Option(False, "--json", help="Output raw JSON"),
+    debug: bool = False,
+):
     """
     List SSO email domains
     """
     data = _get_sso_connectors(account_id)
 
-    if debug:
+    if json_out or debug:
         print_json(data=data)
-        raise typer.Exit(1)
+        raise typer.Exit(0)
 
     table = Table()
     table.add_column("ID", style="cyan")
