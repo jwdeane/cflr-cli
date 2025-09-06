@@ -6,6 +6,7 @@ import typer
 from rich import print, print_json
 from rich.console import Console
 from rich.table import Table
+from datetime import datetime
 
 help = """
 [bold]Manage account-level API tokens[/bold]
@@ -66,12 +67,26 @@ def list_tokens(account_id: str, debug: bool = False):
     table.add_column("ID", style="cyan")
     table.add_column("Name", style="magenta")
     table.add_column("Status", style="green")
+    table.add_column("Created", style="yellow")
+    table.add_column("Last Used", style="yellow")
+
+    def _fmt_ts(value):
+        if not value:
+            return "-"
+        try:
+            # Cloudflare uses RFC3339/ISO8601 with Z
+            dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            return dt.strftime("%Y-%m-%d %H:%M")
+        except Exception:
+            return str(value)
 
     for token in data:
         table.add_row(
             str(token.get("id", "")),
             str(token.get("name", "")),
             str(token.get("status", "")),
+            _fmt_ts(token.get("created_on") or token.get("created")),
+            _fmt_ts(token.get("last_used_on") or token.get("last_used")),
         )
 
     Console().print(table)

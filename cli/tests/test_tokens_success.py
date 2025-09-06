@@ -23,8 +23,20 @@ def test_tokens_list_success(monkeypatch):
     monkeypatch.setenv("CLOUDFLARE_API_KEY", "abc123")
 
     tokens = [
-        {"id": "t1", "name": "build-bot", "status": "active"},
-        {"id": "t2", "name": "audit", "status": "revoked"},
+        {
+            "id": "t1",
+            "name": "build-bot",
+            "status": "active",
+            "created_on": "2024-01-01T00:00:00Z",
+            "last_used_on": "2024-01-05T12:30:45Z",
+        },
+        {
+            "id": "t2",
+            "name": "audit",
+            "status": "revoked",
+            "created_on": "2023-12-31T23:59:59Z",
+            "last_used_on": None,
+        },
     ]
 
     def fake_get(url, headers):  # noqa: ARG001
@@ -38,6 +50,9 @@ def test_tokens_list_success(monkeypatch):
     assert result.exit_code == 0
     assert "build-bot" in result.output
     assert "audit" in result.output
+    # created/last used columns present
+    assert "2024-01-01" in result.output
+    assert "2024-01-05" in result.output
 
 
 def test_tokens_delete_success_by_id(monkeypatch):
