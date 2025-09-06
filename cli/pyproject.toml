@@ -15,7 +15,7 @@ classifiers = [
 
 dependencies = ["httpx", "pydantic", "questionary", "typer[all]"]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = ["black", "ruff", "pytest"]
 
 [project.scripts]

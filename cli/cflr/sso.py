@@ -19,22 +19,27 @@ app = typer.Typer(
     add_completion=False, help=help, no_args_is_help=True, rich_markup_mode="rich"
 )
 
-CLOUDFLARE_EMAIL = os.environ.get("CLOUDFLARE_EMAIL")
-CLOUDFLARE_API_KEY = os.environ.get("CLOUDFLARE_API_KEY")
 API_BASE_URL = "https://api.cloudflare.com/client/v4"
-AUTH_HEADERS = {"x-auth-email": CLOUDFLARE_EMAIL, "x-auth-key": CLOUDFLARE_API_KEY}
 
-if not CLOUDFLARE_EMAIL:
-    print("Missing [bold red]CLOUDFLARE_EMAIL[/bold red] environment variable.")
-    sys.exit(1)
+def _validate_env_vars():
+    """Validate required environment variables"""
+    cloudflare_email = os.environ.get("CLOUDFLARE_EMAIL")
+    cloudflare_api_key = os.environ.get("CLOUDFLARE_API_KEY")
+    
+    if not cloudflare_email:
+        print("Missing [bold red]CLOUDFLARE_EMAIL[/bold red] environment variable.")
+        sys.exit(1)
+    
+    if not cloudflare_api_key:
+        print("Missing [bold red]CLOUDFLARE_API_KEY[/bold red] environment variable.")
+        sys.exit(1)
+    
+    return cloudflare_email, cloudflare_api_key
 
-if not CLOUDFLARE_API_KEY:
-    print("Missing [bold red]CLOUDFLARE_API_KEY[/bold red] environment variable.")
-    sys.exit(1)
-
-if not CLOUDFLARE_EMAIL and not CLOUDFLARE_API_KEY:
-    print("[red]Set required environment variables and try again[/red].")
-    sys.exit(1)
+def _get_auth_headers():
+    """Get authentication headers with validated environment variables"""
+    email, api_key = _validate_env_vars()
+    return {"x-auth-email": email, "x-auth-key": api_key}
 
 
 class ConnectorStatus(StrEnum):
@@ -55,8 +60,9 @@ def _filter_sso_connectors(connectors: list, filter: ConnectorStatus):
 
 
 def _get_sso_connectors(account_id: str):
+    auth_headers = _get_auth_headers()
     r = httpx.get(
-        f"{API_BASE_URL}/accounts/{account_id}/sso/v2/connectors", headers=AUTH_HEADERS
+        f"{API_BASE_URL}/accounts/{account_id}/sso/v2/connectors", headers=auth_headers
     ).raise_for_status()
     data = r.json()
 
@@ -88,7 +94,7 @@ def disable_sso(account_id: str, debug: bool = False):
 
     r = httpx.patch(
         f"{API_BASE_URL}/accounts/{account_id}/sso/v2/connectors/{sso_id}",
-        headers=AUTH_HEADERS,
+        headers=_get_auth_headers(),
         json={"sso_connector_status": "DIS"},
     ).raise_for_status()
     data = r.json()
@@ -122,7 +128,7 @@ def enable_sso(account_id: str, debug: bool = False):
 
     r = httpx.patch(
         f"{API_BASE_URL}/accounts/{account_id}/sso/v2/connectors/{sso_id}",
-        headers=AUTH_HEADERS,
+        headers=_get_auth_headers(),
         json={"sso_connector_status": "V"},
     ).raise_for_status()
     data = r.json()
