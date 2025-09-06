@@ -6,6 +6,8 @@ import typer
 from rich import print, print_json
 from rich.console import Console
 from rich.table import Table
+from rich.panel import Panel
+from rich.tree import Tree
 from datetime import datetime
 
 help = """
@@ -199,10 +201,10 @@ def token_info(
         print_json(data=data)
         raise typer.Exit(0)
 
-    # Summary table
-    table = Table()
-    table.add_column("Field", style="cyan")
-    table.add_column("Value", style="magenta")
+    # Summary panel styled like the screenshot
+    table = Table.grid(padding=(0, 2))
+    table.add_column(style="cyan")
+    table.add_column(style="magenta")
 
     def _fmt_ts(value):
         if not value:
@@ -213,39 +215,71 @@ def token_info(
         except Exception:
             return str(value)
 
-    table.add_row("ID", str(data.get("id", "")))
+    table.add_row("Token ID", str(data.get("id", "")))
     table.add_row("Name", str(data.get("name", "")))
     table.add_row("Status", str(data.get("status", "")))
-    table.add_row("Created", _fmt_ts(data.get("created_on") or data.get("created")))
-    table.add_row(
-        "Last Used", _fmt_ts(data.get("last_used_on") or data.get("last_used"))
+    valid_from = _fmt_ts(
+        data.get("valid_from") or data.get("created_on") or data.get("created")
     )
+    expires_on = _fmt_ts(data.get("expires_on") or data.get("expires") or None)
+    table.add_row("Valid From", valid_from)
+    table.add_row("Expires On", expires_on)
 
     console = Console()
-    console.print(table)
+    console.print(Panel.fit(table, title="Token Information"))
 
-    # Scopes table
-    scopes = data.get("scopes") or data.get("policies") or []
-    scopes_table = Table()
-    scopes_table.add_column("Permission", style="green")
-    scopes_table.add_column("Resource", style="yellow")
+    # Scopes / policies tree
+    console.print()
+    console.print("[bold]Token Scopes & Permissions:[/bold]")
 
-    def _row_from_scope(item):
-        if isinstance(item, dict):
-            perm = item.get("permission") or item.get("scope") or ""
-            res = item.get("resource") or item.get("resources") or ""
-            if isinstance(res, (list, tuple)):
-                res = ", ".join(map(str, res))
-            return str(perm), str(res)
-        return str(item), ""
+    policies = data.get("policies")
+    scopes = data.get("scopes") if policies is None else None
 
-    added = False
-    for sc in scopes:
-        perm, res = _row_from_scope(sc)
-        scopes_table.add_row(perm, res)
-        added = True
+    if policies is not None:
+        root = Tree("")
+        for i, pol in enumerate(policies, start=1):
+            node = root.add(f"Policy {i}")
+            effect = pol.get("effect") or pol.get("action") or "-"
+            node.add(f"[cyan]Effect:[/cyan] {effect}")
+            pg = pol.get("permission_groups") or pol.get("permissionGroups") or []
+            if pg:
+                pg_node = node.add("[cyan]Permission Groups:[/cyan]")
+                for g in pg:
+                    name = g.get("name") or g.get("display_name") or ""
+                    ident = g.get("id") or g.get("identifier") or ""
+                    if ident:
+                        pg_node.add(f"{name} ({ident})")
+                    else:
+                        pg_node.add(str(name))
+            resources = pol.get("resources") or []
+            if resources:
+                res_node = node.add("[cyan]Resources:[/cyan]")
+                for r in resources:
+                    res_node.add(str(r))
+        console.print(root)
+    elif scopes is not None:
+        # Flat scopes list as fallback
+        table2 = Table()
+        table2.add_column("Permission", style="green")
+        table2.add_column("Resource", style="yellow")
 
-    if added:
-        console.print(scopes_table)
+        def _row_from_scope(item):
+            if isinstance(item, dict):
+                perm = item.get("permission") or item.get("scope") or ""
+                res = item.get("resource") or item.get("resources") or ""
+                if isinstance(res, (list, tuple)):
+                    res = ", ".join(map(str, res))
+                return str(perm), str(res)
+            return str(item), ""
+
+        any_rows = False
+        for sc in scopes:
+            perm, res = _row_from_scope(sc)
+            table2.add_row(perm, res)
+            any_rows = True
+        if any_rows:
+            console.print(table2)
+        else:
+            print("No scopes found.")
     else:
         print("No scopes found.")
