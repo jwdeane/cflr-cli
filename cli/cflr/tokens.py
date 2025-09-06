@@ -116,7 +116,7 @@ def delete_token(
         token_id = choice.split("(")[-1].rstrip(")")
 
     if not yes:
-        confirmed = questionary.confirm(f"Delete token [bold]{token_id}[/bold]?").ask()
+        confirmed = questionary.confirm(f"Delete token {token_id}?").ask()
         if not confirmed:
             print("Aborted.")
             raise typer.Exit(1)

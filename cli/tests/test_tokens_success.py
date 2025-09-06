@@ -94,9 +94,11 @@ def test_tokens_delete_success_interactive(monkeypatch):
         def ask(self):
             return self._choices[0]
 
+    captured = {"msg": None}
+
     class _Confirm:
-        def __init__(self, message):  # noqa: ARG002
-            pass
+        def __init__(self, message):
+            captured["msg"] = message
 
         def ask(self):
             return True
@@ -113,3 +115,4 @@ def test_tokens_delete_success_interactive(monkeypatch):
 
     assert result.exit_code == 0
     assert "deleted" in result.output.lower()
+    assert captured["msg"] == "Delete token t1?"
