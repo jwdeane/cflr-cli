@@ -123,7 +123,10 @@ $ cflr tokens list :account_id
 $ cflr tokens delete :account_id :token_id            # delete by ID (non-interactive)
 $ cflr tokens delete :account_id :id1 :id2 -y         # delete multiple by IDs (skips confirm)
 $ cflr tokens delete :account_id                      # interactive multi-select + confirm
+$ cflr tokens info :account_id :token_id              # show details & scopes for a token
+$ cflr tokens info :account_id                        # interactive select, then show details
 ```
 
 Notes:
 - The list view includes Created and Last Used columns (UTC, YYYY-MM-DD HH:MM).
+- The info view renders token metadata and a table of scopes (permission/resource).

@@ -52,6 +52,19 @@ def _get_tokens(account_id: str):
     return data["result"]
 
 
+def _get_token(account_id: str, token_id: str):
+    r = httpx.get(
+        f"{API_BASE_URL}/accounts/{account_id}/tokens/{token_id}",
+        headers=_auth_headers(),
+    ).raise_for_status()
+    data = r.json()
+    if not data.get("success"):
+        error = data.get("errors", [{}])[0].get("message", "Unknown error")
+        print(f"API error: [red]{error}[/red]")
+        raise typer.Exit(1)
+    return data["result"]
+
+
 @app.command(name="list")
 def list_tokens(account_id: str, debug: bool = False):
     """
@@ -156,3 +169,83 @@ def delete_token(
         for tid, err in failures:
             print(f"API error deleting [bold]{tid}[/bold]: [red]{err}[/red]")
         raise typer.Exit(1)
+
+
+@app.command(name="info")
+def token_info(
+    account_id: str,
+    token_id: str | None = typer.Argument(None),
+    debug: bool = False,
+):
+    """
+    Show details for a token, including scopes. If no token ID is provided,
+    an interactive selector is shown.
+    """
+    # Interactive select if token_id is not provided
+    if token_id is None:
+        tokens = _get_tokens(account_id)
+        if not tokens:
+            print("No tokens found. Exiting.")
+            raise typer.Exit(1)
+        choices = [f"{t.get('name','')} ({t.get('id','')})" for t in tokens]
+        choice = questionary.select(
+            message="Select a token to inspect", choices=choices
+        ).ask()
+        token_id = choice.split("(")[-1].rstrip(")")
+
+    data = _get_token(account_id, token_id)
+
+    if debug:
+        print_json(data=data)
+        raise typer.Exit(0)
+
+    # Summary table
+    table = Table()
+    table.add_column("Field", style="cyan")
+    table.add_column("Value", style="magenta")
+
+    def _fmt_ts(value):
+        if not value:
+            return "-"
+        try:
+            dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            return dt.strftime("%Y-%m-%d %H:%M")
+        except Exception:
+            return str(value)
+
+    table.add_row("ID", str(data.get("id", "")))
+    table.add_row("Name", str(data.get("name", "")))
+    table.add_row("Status", str(data.get("status", "")))
+    table.add_row("Created", _fmt_ts(data.get("created_on") or data.get("created")))
+    table.add_row(
+        "Last Used", _fmt_ts(data.get("last_used_on") or data.get("last_used"))
+    )
+
+    console = Console()
+    console.print(table)
+
+    # Scopes table
+    scopes = data.get("scopes") or data.get("policies") or []
+    scopes_table = Table()
+    scopes_table.add_column("Permission", style="green")
+    scopes_table.add_column("Resource", style="yellow")
+
+    def _row_from_scope(item):
+        if isinstance(item, dict):
+            perm = item.get("permission") or item.get("scope") or ""
+            res = item.get("resource") or item.get("resources") or ""
+            if isinstance(res, (list, tuple)):
+                res = ", ".join(map(str, res))
+            return str(perm), str(res)
+        return str(item), ""
+
+    added = False
+    for sc in scopes:
+        perm, res = _row_from_scope(sc)
+        scopes_table.add_row(perm, res)
+        added = True
+
+    if added:
+        console.print(scopes_table)
+    else:
+        print("No scopes found.")
