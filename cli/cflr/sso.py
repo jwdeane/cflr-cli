@@ -59,7 +59,8 @@ def _filter_sso_connectors(connectors: list, filter: ConnectorStatus):
 
 def _get_sso_connectors(account_id: str):
     r = httpx.get(
-        f"{API_BASE_URL}/accounts/{account_id}/sso/v2/connectors", headers=_auth_headers()
+        f"{API_BASE_URL}/accounts/{account_id}/sso/v2/connectors",
+        headers=_auth_headers(),
     ).raise_for_status()
     data = r.json()
 

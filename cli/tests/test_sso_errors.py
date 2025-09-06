@@ -67,4 +67,3 @@ def test_disable_handles_api_error(monkeypatch):
     assert result.exit_code != 0
     assert "API error" in result.output
     assert "disable failed" in result.output
-

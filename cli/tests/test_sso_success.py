@@ -27,8 +27,16 @@ def test_sso_list_success(monkeypatch):
 
     # Stub httpx.get to return connectors
     connectors = [
-        {"connector_id": "id1", "email_domain": "a.example.com", "connector_status": "V"},
-        {"connector_id": "id2", "email_domain": "b.example.com", "connector_status": "DIS"},
+        {
+            "connector_id": "id1",
+            "email_domain": "a.example.com",
+            "connector_status": "V",
+        },
+        {
+            "connector_id": "id2",
+            "email_domain": "b.example.com",
+            "connector_status": "DIS",
+        },
     ]
 
     def fake_get(url, headers):  # noqa: ARG001
@@ -52,8 +60,16 @@ def test_sso_disable_success(monkeypatch):
     monkeypatch.setenv("CLOUDFLARE_API_KEY", "abc123")
 
     connectors = [
-        {"connector_id": "id1", "email_domain": "a.example.com", "connector_status": "V"},
-        {"connector_id": "id2", "email_domain": "b.example.com", "connector_status": "DIS"},
+        {
+            "connector_id": "id1",
+            "email_domain": "a.example.com",
+            "connector_status": "V",
+        },
+        {
+            "connector_id": "id2",
+            "email_domain": "b.example.com",
+            "connector_status": "DIS",
+        },
     ]
 
     def fake_get(url, headers):  # noqa: ARG001
@@ -79,7 +95,9 @@ def test_sso_disable_success(monkeypatch):
     monkeypatch.setattr("cflr.sso.questionary.select", _Select)
 
     runner = CliRunner()
-    result = runner.invoke(app, ["sso", "disable", "acc_123"])  # interactive path mocked
+    result = runner.invoke(
+        app, ["sso", "disable", "acc_123"]
+    )  # interactive path mocked
 
     assert result.exit_code == 0
     assert "disabled" in result.output.lower()
@@ -92,8 +110,16 @@ def test_sso_enable_success(monkeypatch):
     monkeypatch.setenv("CLOUDFLARE_API_KEY", "abc123")
 
     connectors = [
-        {"connector_id": "id1", "email_domain": "a.example.com", "connector_status": "V"},
-        {"connector_id": "id2", "email_domain": "b.example.com", "connector_status": "DIS"},
+        {
+            "connector_id": "id1",
+            "email_domain": "a.example.com",
+            "connector_status": "V",
+        },
+        {
+            "connector_id": "id2",
+            "email_domain": "b.example.com",
+            "connector_status": "DIS",
+        },
     ]
 
     def fake_get(url, headers):  # noqa: ARG001
@@ -125,4 +151,3 @@ def test_sso_enable_success(monkeypatch):
     assert "enabled" in result.output.lower()
     assert captured["json"] == {"sso_connector_status": "V"}
     assert captured["url"].endswith("/sso/v2/connectors/id2")
-
