@@ -1,0 +1,124 @@
+import os
+
+import httpx
+import questionary
+import typer
+from rich import print, print_json
+from rich.console import Console
+from rich.table import Table
+
+help = """
+[bold]Manage account-level API tokens[/bold]
+
+List and delete account-level tokens for a given account.
+"""
+
+app = typer.Typer(
+    add_completion=False, help=help, no_args_is_help=True, rich_markup_mode="rich"
+)
+
+API_BASE_URL = "https://api.cloudflare.com/client/v4"
+
+
+def _auth_headers():
+    email = os.environ.get("CLOUDFLARE_EMAIL")
+    api_key = os.environ.get("CLOUDFLARE_API_KEY")
+
+    missing = []
+    if not email:
+        missing.append("CLOUDFLARE_EMAIL")
+    if not api_key:
+        missing.append("CLOUDFLARE_API_KEY")
+
+    if missing:
+        for var in missing:
+            print(f"Missing [bold red]{var}[/bold red] environment variable.")
+        print("[red]Set required environment variables and try again[/red].")
+        raise typer.Exit(1)
+
+    return {"x-auth-email": email, "x-auth-key": api_key}
+
+
+def _get_tokens(account_id: str):
+    r = httpx.get(
+        f"{API_BASE_URL}/accounts/{account_id}/tokens", headers=_auth_headers()
+    ).raise_for_status()
+    data = r.json()
+    if not data.get("success"):
+        error = data.get("errors", [{}])[0].get("message", "Unknown error")
+        print(f"API error: [red]{error}[/red]")
+        raise typer.Exit(1)
+    return data["result"]
+
+
+@app.command(name="list")
+def list_tokens(account_id: str, debug: bool = False):
+    """
+    List account-level tokens for the account
+    """
+    data = _get_tokens(account_id)
+
+    if debug:
+        print_json(data=data)
+        raise typer.Exit(1)
+
+    table = Table()
+    table.add_column("ID", style="cyan")
+    table.add_column("Name", style="magenta")
+    table.add_column("Status", style="green")
+
+    for token in data:
+        table.add_row(
+            str(token.get("id", "")),
+            str(token.get("name", "")),
+            str(token.get("status", "")),
+        )
+
+    Console().print(table)
+
+
+@app.command(name="delete")
+def delete_token(
+    account_id: str,
+    token_id: str | None = typer.Argument(None),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation"),
+    debug: bool = False,
+):
+    """
+    Delete an account-level token by ID
+    """
+    # allow interactive selection if token_id not provided
+    if token_id is None:
+        tokens = _get_tokens(account_id)
+        if not tokens:
+            print("No tokens found. Exiting.")
+            raise typer.Exit(1)
+        choices = [f"{t.get('name','')} ({t.get('id','')})" for t in tokens]
+        choice = questionary.select(
+            message="Select a token to delete", choices=choices
+        ).ask()
+        # extract id from '(id)' suffix
+        token_id = choice.split("(")[-1].rstrip(")")
+
+    if not yes:
+        confirmed = questionary.confirm(f"Delete token [bold]{token_id}[/bold]?").ask()
+        if not confirmed:
+            print("Aborted.")
+            raise typer.Exit(1)
+
+    r = httpx.delete(
+        f"{API_BASE_URL}/accounts/{account_id}/tokens/{token_id}",
+        headers=_auth_headers(),
+    ).raise_for_status()
+    data = r.json()
+
+    if debug:
+        print_json(data=data)
+        raise typer.Exit(1)
+
+    if not data.get("success"):
+        error = data.get("errors", [{}])[0].get("message", "Unknown error")
+        print(f"API error: [red]{error}[/red]")
+        raise typer.Exit(1)
+
+    print(f":sparkles: Success, token [bold]{token_id}[/bold] deleted")

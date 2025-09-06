@@ -1,0 +1,100 @@
+from typer.testing import CliRunner
+
+from cflr.cli import app
+
+
+class FakeResponse:
+    def __init__(self, payload):
+        self._payload = payload
+
+    def raise_for_status(self):
+        return self
+
+    def json(self):
+        return self._payload
+
+
+def _ok(result=None):
+    return {"success": True, "result": result if result is not None else []}
+
+
+def test_tokens_list_success(monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_EMAIL", "user@example.com")
+    monkeypatch.setenv("CLOUDFLARE_API_KEY", "abc123")
+
+    tokens = [
+        {"id": "t1", "name": "build-bot", "status": "active"},
+        {"id": "t2", "name": "audit", "status": "revoked"},
+    ]
+
+    def fake_get(url, headers):  # noqa: ARG001
+        return FakeResponse(_ok(tokens))
+
+    monkeypatch.setattr("cflr.tokens.httpx.get", fake_get)
+
+    runner = CliRunner()
+    result = runner.invoke(app, ["tokens", "list", "acc_123"])  # non-interactive
+
+    assert result.exit_code == 0
+    assert "build-bot" in result.output
+    assert "audit" in result.output
+
+
+def test_tokens_delete_success_by_id(monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_EMAIL", "user@example.com")
+    monkeypatch.setenv("CLOUDFLARE_API_KEY", "abc123")
+
+    def fake_delete(url, headers):  # noqa: ARG001
+        return FakeResponse({"success": True, "result": {}})
+
+    monkeypatch.setattr("cflr.tokens.httpx.delete", fake_delete)
+
+    runner = CliRunner()
+    result = runner.invoke(
+        app, ["tokens", "delete", "acc_123", "t1", "-y"]
+    )  # non-interactive
+
+    assert result.exit_code == 0
+    assert "deleted" in result.output.lower()
+
+
+def test_tokens_delete_success_interactive(monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_EMAIL", "user@example.com")
+    monkeypatch.setenv("CLOUDFLARE_API_KEY", "abc123")
+
+    data = [
+        {"id": "t1", "name": "build-bot", "status": "active"},
+    ]
+
+    def fake_get(url, headers):  # noqa: ARG001
+        return FakeResponse(_ok(data))
+
+    def fake_delete(url, headers):  # noqa: ARG001
+        return FakeResponse({"success": True, "result": {}})
+
+    class _Select:
+        def __init__(self, message, choices):  # noqa: ARG002
+            self._choices = list(choices)
+
+        def ask(self):
+            return self._choices[0]
+
+    class _Confirm:
+        def __init__(self, message):  # noqa: ARG002
+            pass
+
+        def ask(self):
+            return True
+
+    monkeypatch.setattr("cflr.tokens.httpx.get", fake_get)
+    monkeypatch.setattr("cflr.tokens.httpx.delete", fake_delete)
+    monkeypatch.setattr("cflr.tokens.questionary.select", _Select)
+    monkeypatch.setattr("cflr.tokens.questionary.confirm", _Confirm)
+
+    runner = CliRunner()
+    result = runner.invoke(
+        app, ["tokens", "delete", "acc_123"]
+    )  # interactive path mocked
+
+    assert result.exit_code == 0
+    assert "deleted" in result.output.lower()

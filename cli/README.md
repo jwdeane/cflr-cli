@@ -112,3 +112,14 @@ $ cflr sso list :account_id
 $ cflr sso disable :account_id  # an interactive pick list is returned
 $ cflr sso enable :account_id   # an interactive pick list is returned
 ```
+
+### `$ tokens`
+
+Manage account-level tokens for an account. Requires Global API Key auth (same env vars as above).
+
+```sh
+$ cflr tokens --help
+$ cflr tokens list :account_id
+$ cflr tokens delete :account_id :token_id   # non-interactive
+$ cflr tokens delete :account_id             # interactive pick + confirm
+```
