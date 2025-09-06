@@ -35,3 +35,11 @@ packages = ["cflr"]
 [tool.ruff]
 # `E501` = line length violations
 ignore = ["E501"]
+
+[tool.uv]
+# Install dev tooling with `uv sync --dev` or run via `uv run`.
+dev-dependencies = [
+    "black",
+    "ruff",
+    "pytest",
+]

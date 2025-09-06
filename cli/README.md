@@ -8,19 +8,27 @@ This package authenticates against the [Cloudflare API](https://developers.cloud
 
 :warning: Python `>=3.11.x` required.
 
+We use `uv` for environment and dependency management.
+
 ```sh
-$ git clone
-$ python -m venv .venv
-$ source .venv/bin/activate # DO NOT SKIP THIS STEP!
-# install dependencies (pyproject.toml)
-# if developing run `python -m pip install -e ".[dev]"` for an editable install
-$ python -m pip install .
-# run cflr
-$ cflr --help
+# create & activate a local venv managed by uv
+uv venv
+source .venv/bin/activate
+
+# install project + dev tools (ruff, black, pytest)
+uv sync --dev
+
+# run the CLI
+uv run cflr --help
 # or
-$ python -m cflr --help
-# or
-$ python cflr/cli.py --help
+uv run python -m cflr --help
+# or directly
+uv run python cflr/cli.py --help
+
+# common tasks
+uv run ruff check cli
+uv run black cli
+uv run pytest -q
 ```
 
 ## Commands

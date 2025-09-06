@@ -7,12 +7,12 @@
 - Tests (add): `cli/tests/` with `test_*.py` files.
 
 ## Build, Test, and Development Commands
-- Create env: `python -m venv .venv && source .venv/bin/activate`.
-- Install (dev): `python -m pip install -e ".[dev]"`.
-- Run CLI: `cflr --help` or `python -m cflr`.
-- Lint: `ruff check cli`.
-- Format: `black cli`.
-- Tests: `pytest -q` (once tests exist).
+- Create/activate env: `uv venv && source .venv/bin/activate`.
+- Install deps + dev tools: `uv sync --dev`.
+- Run CLI: `uv run cflr --help` or `uv run python -m cflr`.
+- Lint: `uv run ruff check cli`.
+- Format: `uv run black cli`.
+- Tests: `uv run pytest -q` (once tests exist).
 
 ## Coding Style & Naming Conventions
 - Language: Python 3.11+; 4‑space indentation; type hints preferred.
