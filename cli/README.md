@@ -31,6 +31,51 @@ uv run black cli
 uv run pytest -q
 ```
 
+## UV cache in sandbox/CI
+
+Some sandboxes/CI restrict writing to `~/.cache`. Use a local cache to keep uv writes inside the repo.
+
+From repo root:
+
+```sh
+export UV_CACHE_DIR=cli/.uv-cache
+cd cli
+uv sync --dev
+uv run pytest -q
+```
+
+Or if already inside `cli/`:
+
+```sh
+export UV_CACHE_DIR=.uv-cache
+uv sync --dev
+uv run pytest -q
+```
+
+GitHub Actions example:
+
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: astral-sh/setup-uv@v4
+      - name: Lint and test
+        working-directory: cli
+        env:
+          UV_CACHE_DIR: .uv-cache
+        run: |
+          uv sync --dev
+          uv run ruff check cli
+          uv run pytest -q
+```
+
 ## Commands
 
 ### `$ sso`
