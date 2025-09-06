@@ -76,6 +76,16 @@ jobs:
           uv run pytest -q
 ```
 
+## Dependency groups vs extras
+
+This project uses uv `[dependency-groups]` for development tools (ruff, black, pytest). Install them with:
+
+```sh
+uv sync --group dev
+```
+
+We do not publish a `.[dev]` pip extra; consumers should install only the base package. Use groups for local development and CI.
+
 ## Commands
 
 ### `$ sso`
