@@ -13,6 +13,9 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+# uv cache
+cli/.uv-cache/
+
 # C extensions
 *.so
 
