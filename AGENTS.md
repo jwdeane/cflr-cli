@@ -14,6 +14,10 @@
 - Format: `uv run black cli`.
 - Tests: `uv run pytest -q` (once tests exist).
 
+### Dependency Groups vs Extras
+- We use uv `[dependency-groups]` for dev tooling (ruff/black/pytest). Install with: `uv sync --group dev`.
+- We do not publish a `.[dev]` extra; consumers install the base package only. Use groups during development and CI.
+
 ## Coding Style & Naming Conventions
 - Language: Python 3.11+; 4‑space indentation; type hints preferred.
 - Modules and files: `snake_case.py`; packages use `lowercase`.
