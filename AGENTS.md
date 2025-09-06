@@ -35,6 +35,7 @@
 - Atomic commits only: one logical change per commit; include code + related tests/docs; keep reversible. Do not mix refactors with features.
 - Conventional Commits (e.g., `feat(cli): add sso enable`), scope like `cli`, `docs`.
 - Keep commits focused; include rationale in body when changing behavior.
+- MUST run checks before committing: `just check` (ruff + black) and tests `just test`.
 - PRs: one feature/fix per PR; include summary, linked issue, repro/verify steps, and sample output/screenshots. Ensure checks pass locally: lint, format, tests.
 
 ## Security & Configuration Tips

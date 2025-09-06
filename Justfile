@@ -14,6 +14,18 @@ lint:
 fmt:
     cd cli && UV_CACHE_DIR=.uv-cache uv run black cli
 
+# Run linters and formatters with autofix
+fix:
+    cd cli && \
+    UV_CACHE_DIR=.uv-cache uv run ruff check . --fix && \
+    UV_CACHE_DIR=.uv-cache uv run black .
+
+# Verify formatting and linting without changing files
+check:
+    cd cli && \
+    UV_CACHE_DIR=.uv-cache uv run ruff check . && \
+    UV_CACHE_DIR=.uv-cache uv run black --check .
+
 lock:
     cd cli && UV_CACHE_DIR=.uv-cache uv lock
 
@@ -23,4 +35,3 @@ help:
 # Pass-through to CLI: `just cflr sso --help`
 cflr *ARGS:
     cd cli && UV_CACHE_DIR=.uv-cache uv run cflr {{ARGS}}
-

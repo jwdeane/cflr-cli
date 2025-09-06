@@ -33,6 +33,8 @@ build-backend = "setuptools.build_meta"
 packages = ["cflr"]
 
 [tool.ruff]
+# Ruff configuration
+
+[tool.ruff.lint]
 # `E501` = line length violations
 ignore = ["E501"]
-
