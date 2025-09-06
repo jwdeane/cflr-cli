@@ -87,12 +87,12 @@ def test_tokens_delete_success_interactive(monkeypatch):
     def fake_delete(url, headers):  # noqa: ARG001
         return FakeResponse({"success": True, "result": {}})
 
-    class _Select:
+    class _Checkbox:
         def __init__(self, message, choices):  # noqa: ARG002
             self._choices = list(choices)
 
         def ask(self):
-            return self._choices[0]
+            return [self._choices[0]]
 
     captured = {"msg": None}
 
@@ -105,7 +105,7 @@ def test_tokens_delete_success_interactive(monkeypatch):
 
     monkeypatch.setattr("cflr.tokens.httpx.get", fake_get)
     monkeypatch.setattr("cflr.tokens.httpx.delete", fake_delete)
-    monkeypatch.setattr("cflr.tokens.questionary.select", _Select)
+    monkeypatch.setattr("cflr.tokens.questionary.checkbox", _Checkbox)
     monkeypatch.setattr("cflr.tokens.questionary.confirm", _Confirm)
 
     runner = CliRunner()
@@ -116,3 +116,76 @@ def test_tokens_delete_success_interactive(monkeypatch):
     assert result.exit_code == 0
     assert "deleted" in result.output.lower()
     assert captured["msg"] == "Delete token t1?"
+
+
+def test_tokens_delete_success_interactive_multi(monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_EMAIL", "user@example.com")
+    monkeypatch.setenv("CLOUDFLARE_API_KEY", "abc123")
+
+    data = [
+        {"id": "t1", "name": "build-bot", "status": "active"},
+        {"id": "t2", "name": "audit", "status": "active"},
+    ]
+
+    def fake_get(url, headers):  # noqa: ARG001
+        return FakeResponse(_ok(data))
+
+    deletes: list[str] = []
+
+    def fake_delete(url, headers):  # noqa: ARG001
+        deletes.append(url)
+        return FakeResponse({"success": True, "result": {}})
+
+    captured = {"msg": None}
+
+    class _Checkbox:
+        def __init__(self, message, choices):  # noqa: ARG002
+            self._choices = list(choices)
+
+        def ask(self):
+            return self._choices  # select both
+
+    class _Confirm:
+        def __init__(self, message):
+            captured["msg"] = message
+
+        def ask(self):
+            return True
+
+    monkeypatch.setattr("cflr.tokens.httpx.get", fake_get)
+    monkeypatch.setattr("cflr.tokens.httpx.delete", fake_delete)
+    monkeypatch.setattr("cflr.tokens.questionary.checkbox", _Checkbox)
+    monkeypatch.setattr("cflr.tokens.questionary.confirm", _Confirm)
+
+    runner = CliRunner()
+    result = runner.invoke(
+        app, ["tokens", "delete", "acc_123"]
+    )  # interactive multi-select
+
+    assert result.exit_code == 0
+    assert "deleted" in result.output.lower()
+    assert any(u.endswith("/tokens/t1") for u in deletes)
+    assert any(u.endswith("/tokens/t2") for u in deletes)
+    assert captured["msg"].startswith("Delete 2 tokens (")
+
+
+def test_tokens_delete_multiple_by_ids(monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_EMAIL", "user@example.com")
+    monkeypatch.setenv("CLOUDFLARE_API_KEY", "abc123")
+
+    deletes: list[str] = []
+
+    def fake_delete(url, headers):  # noqa: ARG001
+        deletes.append(url)
+        return FakeResponse({"success": True, "result": {}})
+
+    monkeypatch.setattr("cflr.tokens.httpx.delete", fake_delete)
+
+    runner = CliRunner()
+    result = runner.invoke(
+        app, ["tokens", "delete", "acc_123", "t1", "t2", "-y"]
+    )  # by ids
+
+    assert result.exit_code == 0
+    assert any(u.endswith("/tokens/t1") for u in deletes)
+    assert any(u.endswith("/tokens/t2") for u in deletes)
