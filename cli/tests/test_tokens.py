@@ -81,8 +81,8 @@ class TestTokensCommands:
                     "id": "token-123",
                     "name": "Test Token",
                     "status": "active",
-                    "created_on": "2023-01-01T00:00:00Z",
-                    "last_used_on": "2023-01-15T12:00:00Z",
+                    "not_before": "2023-01-01T00:00:00Z",
+                    "expires_on": "2023-01-15T12:00:00Z",
                 }
             ],
         }
@@ -126,8 +126,8 @@ class TestTokensCommands:
                     "id": "token-123",
                     "name": "Test Token",
                     "status": "active",
-                    "created_on": "2023-01-01T00:00:00Z",
-                    "last_used_on": "2023-01-15T12:00:00Z",
+                    "not_before": "2023-01-01T00:00:00Z",
+                    "expires_on": "2023-01-15T12:00:00Z",
                 }
             ],
         }
@@ -179,8 +179,8 @@ class TestTokensCommands:
                     "id": "token-123",
                     "name": "Test Token",
                     "status": "active",
-                    "created_on": "2023-01-01T00:00:00Z",
-                    "last_used_on": "2023-01-15T12:00:00Z",
+                    "not_before": "2023-01-01T00:00:00Z",
+                    "expires_on": "2023-01-15T12:00:00Z",
                 }
             ],
         }

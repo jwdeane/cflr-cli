@@ -72,7 +72,7 @@ def list_tokens(account_id: str, debug: bool = False):
         from rich import print_json
 
         print_json(data=data)
-        raise typer.Exit(1)
+        raise typer.Exit(0)
 
     if not data:
         print("No tokens found for this account.")
@@ -82,25 +82,25 @@ def list_tokens(account_id: str, debug: bool = False):
     table.add_column("Token ID", style="cyan", no_wrap=True)
     table.add_column("Name", style="magenta")
     table.add_column("Status", style="green")
-    table.add_column("Created", style="yellow")
-    table.add_column("Last Used", style="blue")
+    table.add_column("Valid From", style="yellow")
+    table.add_column("Expires On", style="blue")
 
     for token in data:
-        # Format dates if they exist
-        created_on = token.get("created_on", "Unknown")
-        if created_on and created_on != "Unknown":
-            created_on = created_on[:10]  # Show just the date part
+        # Format dates if they exist - using correct API field names
+        not_before = token.get("not_before", "Unknown")
+        if not_before and not_before != "Unknown":
+            not_before = not_before[:10]  # Show just the date part
 
-        last_used_on = token.get("last_used_on", "Never")
-        if last_used_on and last_used_on != "Never":
-            last_used_on = last_used_on[:10]  # Show just the date part
+        expires_on = token.get("expires_on", "Never")
+        if expires_on and expires_on != "Never":
+            expires_on = expires_on[:10]  # Show just the date part
 
         table.add_row(
             token.get("id", "N/A"),
             token.get("name", "Unnamed"),
             token.get("status", "Unknown"),
-            created_on,
-            last_used_on,
+            not_before,
+            expires_on,
         )
 
     console = Console()
