@@ -16,7 +16,7 @@ uv venv
 source .venv/bin/activate
 
 # install project + dev tools (ruff, black, pytest)
-uv sync --dev
+uv sync --group dev
 
 # run the CLI
 uv run cflr --help
@@ -40,7 +40,7 @@ From repo root:
 ```sh
 export UV_CACHE_DIR=cli/.uv-cache
 cd cli
-uv sync --dev
+uv sync --group dev
 uv run pytest -q
 ```
 
@@ -48,7 +48,7 @@ Or if already inside `cli/`:
 
 ```sh
 export UV_CACHE_DIR=.uv-cache
-uv sync --dev
+uv sync --group dev
 uv run pytest -q
 ```
 
@@ -71,7 +71,7 @@ jobs:
         env:
           UV_CACHE_DIR: .uv-cache
         run: |
-          uv sync --dev
+          uv sync --group dev
           uv run ruff check cli
           uv run pytest -q
 ```

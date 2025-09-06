@@ -15,7 +15,7 @@ classifiers = [
 
 dependencies = ["httpx", "pydantic", "questionary", "typer[all]"]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = ["black", "ruff", "pytest"]
 
 [project.scripts]
@@ -36,10 +36,3 @@ packages = ["cflr"]
 # `E501` = line length violations
 ignore = ["E501"]
 
-[tool.uv]
-# Install dev tooling with `uv sync --dev` or run via `uv run`.
-dev-dependencies = [
-    "black",
-    "ruff",
-    "pytest",
-]

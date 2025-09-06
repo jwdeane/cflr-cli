@@ -8,7 +8,7 @@
 
 ## Build, Test, and Development Commands
 - Create/activate env: `uv venv && source .venv/bin/activate`.
-- Install deps + dev tools: `uv sync --dev`.
+- Install deps + dev tools: `uv sync --group dev`.
 - Run CLI: `uv run cflr --help` or `uv run python -m cflr`.
 - Lint: `uv run ruff check cli`.
 - Format: `uv run black cli`.
