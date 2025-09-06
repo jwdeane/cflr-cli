@@ -4,7 +4,13 @@ from unittest.mock import patch, MagicMock
 from typer.testing import CliRunner
 import click
 
-from cflr.tokens import app, _validate_env_vars, _get_auth_headers, _get_account_tokens
+from cflr.tokens import (
+    app,
+    _validate_env_vars,
+    _get_auth_headers,
+    _get_account_tokens,
+    _get_token_info,
+)
 
 
 class TestTokensEnvironmentValidation:
@@ -304,3 +310,191 @@ class TestTokensCommands:
             )
             assert result.exit_code == 0
             assert "Deletion cancelled" in result.stdout
+
+
+class TestTokenInfo:
+    def test_tokens_info_help(self):
+        """Test that tokens info help works without environment variables"""
+        runner = CliRunner()
+        result = runner.invoke(app, ["info", "--help"])
+
+        assert result.exit_code == 0
+        assert (
+            "Display detailed information about a specific Account-level API token"
+            in result.stdout
+        )
+        assert "--token-id" in result.stdout
+
+    @patch("cflr.tokens.httpx.get")
+    def test_get_token_info_success(self, mock_get):
+        """Test successful token info retrieval"""
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "success": True,
+            "result": {
+                "id": "token-123",
+                "name": "Test Token",
+                "status": "active",
+                "not_before": "2023-01-01T00:00:00Z",
+                "expires_on": "2023-12-31T23:59:59Z",
+                "policies": [
+                    {
+                        "effect": "allow",
+                        "permission_groups": [{"id": "zone:read", "name": "Zone Read"}],
+                        "resources": {"com.cloudflare.api.account.zone": ["*"]},
+                    }
+                ],
+                "condition": {
+                    "request_ip": {
+                        "in": ["192.168.1.0/24"],
+                        "not_in": ["192.168.1.100/32"],
+                    }
+                },
+            },
+        }
+        mock_response.raise_for_status.return_value = mock_response
+        mock_get.return_value = mock_response
+
+        with patch.dict(
+            os.environ,
+            {"CLOUDFLARE_EMAIL": "test@example.com", "CLOUDFLARE_API_KEY": "test-key"},
+        ):
+            result = _get_token_info("test-account", "token-123")
+            assert result["name"] == "Test Token"
+            assert result["status"] == "active"
+            assert len(result["policies"]) == 1
+            assert result["policies"][0]["effect"] == "allow"
+
+    @patch("cflr.tokens.httpx.get")
+    def test_get_token_info_api_error(self, mock_get):
+        """Test token info retrieval with API error"""
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "success": False,
+            "errors": [{"message": "Token not found"}],
+        }
+        mock_response.raise_for_status.return_value = mock_response
+        mock_get.return_value = mock_response
+
+        with patch.dict(
+            os.environ,
+            {"CLOUDFLARE_EMAIL": "test@example.com", "CLOUDFLARE_API_KEY": "test-key"},
+        ):
+            with pytest.raises(click.exceptions.Exit):
+                _get_token_info("test-account", "invalid-token")
+
+    @patch("cflr.tokens.httpx.get")
+    def test_info_command_direct_success(self, mock_get):
+        """Test info command with direct token ID"""
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "success": True,
+            "result": {
+                "id": "token-123",
+                "name": "Test Token",
+                "status": "active",
+                "not_before": "2023-01-01T00:00:00Z",
+                "expires_on": "2023-12-31T23:59:59Z",
+                "policies": [
+                    {
+                        "effect": "allow",
+                        "permission_groups": [{"id": "zone:read", "name": "Zone Read"}],
+                        "resources": {"com.cloudflare.api.account.zone": ["*"]},
+                    }
+                ],
+            },
+        }
+        mock_response.raise_for_status.return_value = mock_response
+        mock_get.return_value = mock_response
+
+        runner = CliRunner()
+        with patch.dict(
+            os.environ,
+            {"CLOUDFLARE_EMAIL": "test@example.com", "CLOUDFLARE_API_KEY": "test-key"},
+        ):
+            result = runner.invoke(
+                app, ["info", "test-account", "--token-id", "token-123"]
+            )
+            assert result.exit_code == 0
+            assert "Test Token" in result.stdout
+            assert "active" in result.stdout
+            assert "Token Information" in result.stdout
+
+    @patch("cflr.tokens.httpx.get")
+    @patch("cflr.tokens.questionary.select")
+    def test_info_command_interactive_success(self, mock_select, mock_get):
+        """Test info command with interactive token selection"""
+        # Mock the GET request for token list
+        mock_list_response = MagicMock()
+        mock_list_response.json.return_value = {
+            "success": True,
+            "result": [
+                {
+                    "id": "token-123",
+                    "name": "Test Token",
+                    "status": "active",
+                }
+            ],
+        }
+
+        # Mock the GET request for specific token info
+        mock_info_response = MagicMock()
+        mock_info_response.json.return_value = {
+            "success": True,
+            "result": {
+                "id": "token-123",
+                "name": "Test Token",
+                "status": "active",
+                "policies": [],
+            },
+        }
+
+        # Set up raise_for_status for both responses
+        mock_list_response.raise_for_status.return_value = mock_list_response
+        mock_info_response.raise_for_status.return_value = mock_info_response
+
+        mock_get.side_effect = [mock_list_response, mock_info_response]
+
+        # Mock the user selection
+        mock_select.return_value.ask.return_value = "Test Token (token-12...) - active"
+
+        runner = CliRunner()
+        with patch.dict(
+            os.environ,
+            {"CLOUDFLARE_EMAIL": "test@example.com", "CLOUDFLARE_API_KEY": "test-key"},
+        ):
+            result = runner.invoke(app, ["info", "test-account"])
+            assert result.exit_code == 0
+            assert "Test Token" in result.stdout
+
+    def test_info_missing_env_vars(self):
+        """Test that info command fails without env vars"""
+        runner = CliRunner()
+        with patch.dict(os.environ, {}, clear=True):
+            result = runner.invoke(
+                app, ["info", "test-account", "--token-id", "token-123"]
+            )
+            assert result.exit_code == 1
+
+    @patch("cflr.tokens.httpx.get")
+    def test_info_command_debug_mode(self, mock_get):
+        """Test info command in debug mode"""
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "success": True,
+            "result": {"id": "token-123", "name": "Test Token", "status": "active"},
+        }
+        mock_response.raise_for_status.return_value = mock_response
+        mock_get.return_value = mock_response
+
+        runner = CliRunner()
+        with patch.dict(
+            os.environ,
+            {"CLOUDFLARE_EMAIL": "test@example.com", "CLOUDFLARE_API_KEY": "test-key"},
+        ):
+            result = runner.invoke(
+                app, ["info", "test-account", "--token-id", "token-123", "--debug"]
+            )
+            assert result.exit_code == 0
+            # Debug mode should show JSON output
+            assert "token-123" in result.stdout

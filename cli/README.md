@@ -67,7 +67,7 @@ $ cflr sso enable :account_id   # an interactive pick list is returned
   - Requires [Global API Key](https://developers.cloudflare.com/fundamentals/api/get-started/keys/) environment variables to be set.
   - Requires "Account API Tokens Read" and "Account API Tokens Write" permissions.
 
-`list`/`delete` Account-level API tokens. Delete supports interactive multi-select for bulk operations.
+`list`/`delete`/`info` Account-level API tokens. Delete supports interactive multi-select for bulk operations, info displays detailed token information including scopes.
 
 #### Why is this useful
 
@@ -75,6 +75,7 @@ Manage account-level API tokens programmatically. Useful for:
 - **Token auditing**: List all tokens with their status, validity periods, and usage information
 - **Token cleanup**: Safely delete multiple expired or unused tokens in bulk
 - **Security management**: Quick removal of compromised or unnecessary tokens
+- **Scope analysis**: View detailed token permissions, policies, and IP restrictions
 
 #### Usage
 
@@ -90,8 +91,15 @@ $ cflr tokens delete :account_id
 # Delete a specific token directly
 $ cflr tokens delete :account_id --token-id :token_id
 
+# View detailed token information (interactive selection)
+$ cflr tokens info :account_id
+
+# View specific token information directly
+$ cflr tokens info :account_id --token-id :token_id
+
 # View raw API response for debugging
 $ cflr tokens list :account_id --debug
+$ cflr tokens info :account_id --token-id :token_id --debug
 ```
 
 #### Interactive Multi-Select Deletion
@@ -102,6 +110,17 @@ When running `cflr tokens delete :account_id` without specifying `--token-id`, y
 - Use **Enter** to confirm your selection
 - Select multiple tokens for efficient bulk deletion
 - Each token is processed individually with detailed success/failure reporting
+
+#### Token Information Display
+
+The `info` command provides comprehensive token details in a beautifully formatted display:
+
+- **Basic Information**: Token ID, name, status, validity period
+- **IP Restrictions**: Allowed and blocked IP addresses/CIDRs (if configured)
+- **Scope Analysis**: Detailed permission groups and resource access
+- **Policy Trees**: Visual representation of token policies with effects (allow/deny)
+
+The interactive mode shows a selection list when no `--token-id` is specified, making it easy to explore token details without remembering token IDs.
 
 ## Environment Variables
 
@@ -118,11 +137,11 @@ For secure management of these credentials, consider using [cf-vault](https://gi
 
 This project uses:
 - **uv** for Python package management
-- **pytest** for testing (32+ tests)
+- **pytest** for testing (39+ tests)
 - **ruff** for linting
 - **black** for code formatting
 - **typer** for CLI framework
-- **rich** for beautiful terminal output
+- **rich** for beautiful terminal output with panels, trees, and tables
 
 Use the provided `justfile` for common development tasks:
 
