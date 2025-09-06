@@ -116,7 +116,7 @@ def delete_token(
     debug: bool = False,
 ):
     """
-    Delete an Account-level API token
+    Delete Account-level API token(s). Supports interactive multi-select when no token ID is provided.
     """
     # If no token_id provided, show list and let user select
     if not token_id:
@@ -141,47 +141,79 @@ def delete_token(
             print("No tokens available to delete.")
             raise typer.Exit(1)
 
-        selected = questionary.select(
-            message="Which token would you like to delete?", choices=choices
+        selected = questionary.checkbox(
+            message="Which tokens would you like to delete? (Use space to select/deselect, enter to confirm)",
+            choices=choices,
         ).ask()
 
         if not selected:
-            print("No token selected.")
+            print("No tokens selected.")
             raise typer.Exit(1)
 
-        token_id = token_map[selected]
+        # Get token IDs for selected tokens
+        selected_token_ids = [token_map[choice] for choice in selected]
+    else:
+        # Single token provided via --token-id
+        selected_token_ids = [token_id]
 
     # Confirm deletion
-    confirm = questionary.confirm(
-        f"Are you sure you want to delete token {token_id}? This action cannot be undone."
-    ).ask()
+    if len(selected_token_ids) == 1:
+        confirm_message = f"Are you sure you want to delete token {selected_token_ids[0]}? This action cannot be undone."
+    else:
+        confirm_message = f"Are you sure you want to delete {len(selected_token_ids)} tokens? This action cannot be undone."
+
+    confirm = questionary.confirm(confirm_message).ask()
 
     if not confirm:
         print("Deletion cancelled.")
         raise typer.Exit(0)
 
-    # Delete the token
+    # Delete the tokens
     auth_headers = _get_auth_headers()
-    r = httpx.delete(
-        f"{API_BASE_URL}/accounts/{account_id}/tokens/{token_id}",
-        headers=auth_headers,
-    ).raise_for_status()
-    data = r.json()
+    deleted_tokens = []
+    failed_tokens = []
 
-    if debug:
-        from rich import print_json
+    for token_id in selected_token_ids:
+        try:
+            r = httpx.delete(
+                f"{API_BASE_URL}/accounts/{account_id}/tokens/{token_id}",
+                headers=auth_headers,
+            ).raise_for_status()
+            data = r.json()
 
-        print_json(data=data)
+            if debug:
+                from rich import print_json
+
+                print_json(data=data)
+
+            if data.get("success", False):
+                deleted_tokens.append(token_id)
+            else:
+                error = data.get("errors", [{"message": "Unknown error"}])[0]["message"]
+                failed_tokens.append(f"{token_id}: {error}")
+        except Exception as e:
+            failed_tokens.append(f"{token_id}: {str(e)}")
+
+    # Report results
+    if deleted_tokens:
+        if len(deleted_tokens) == 1:
+            print(
+                f":sparkles: Success! Token [bold red]deleted[/bold red]: [bold]{deleted_tokens[0]}[/bold]"
+            )
+        else:
+            print(
+                f":sparkles: Success! [bold red]Deleted[/bold red] {len(deleted_tokens)} tokens:"
+            )
+            for token_id in deleted_tokens:
+                print(f"  • {token_id}")
+
+    if failed_tokens:
+        print(f"\n[red]Failed to delete {len(failed_tokens)} token(s):[/red]")
+        for failure in failed_tokens:
+            print(f"  • {failure}")
+
+    if failed_tokens and not deleted_tokens:
         raise typer.Exit(1)
-
-    if not data.get("success", False):
-        error = data.get("errors", [{"message": "Unknown error"}])[0]["message"]
-        print(f"API error: [red]{error}[/red]")
-        raise typer.Exit(1)
-
-    print(
-        f":sparkles: Success! Token [bold red]deleted[/bold red]: [bold]{token_id}[/bold]"
-    )
 
 
 if __name__ == "__main__":

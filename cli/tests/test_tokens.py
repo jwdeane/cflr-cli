@@ -163,13 +163,13 @@ class TestTokensCommands:
             assert "No tokens found" in result.stdout
 
     @patch("cflr.tokens.httpx.get")
-    @patch("cflr.tokens.questionary.select")
+    @patch("cflr.tokens.questionary.checkbox")
     @patch("cflr.tokens.questionary.confirm")
     @patch("cflr.tokens.httpx.delete")
-    def test_delete_token_interactive_success(
-        self, mock_delete, mock_confirm, mock_select, mock_get
+    def test_delete_token_interactive_single_success(
+        self, mock_delete, mock_confirm, mock_checkbox, mock_get
     ):
-        """Test successful interactive token deletion"""
+        """Test successful interactive single token deletion"""
         # Mock the GET request for tokens
         mock_get_response = MagicMock()
         mock_get_response.json.return_value = {
@@ -187,8 +187,10 @@ class TestTokensCommands:
         mock_get_response.raise_for_status.return_value = mock_get_response
         mock_get.return_value = mock_get_response
 
-        # Mock the user selection and confirmation
-        mock_select.return_value.ask.return_value = "Test Token (token-12...) - active"
+        # Mock the user selection (single token) and confirmation
+        mock_checkbox.return_value.ask.return_value = [
+            "Test Token (token-12...) - active"
+        ]
         mock_confirm.return_value.ask.return_value = True
 
         # Mock the DELETE request
@@ -205,6 +207,62 @@ class TestTokensCommands:
             result = runner.invoke(app, ["delete", "test-account"])
             assert result.exit_code == 0
             assert "Success! Token deleted: token-123" in result.stdout
+
+    @patch("cflr.tokens.httpx.get")
+    @patch("cflr.tokens.questionary.checkbox")
+    @patch("cflr.tokens.questionary.confirm")
+    @patch("cflr.tokens.httpx.delete")
+    def test_delete_multiple_tokens_interactive_success(
+        self, mock_delete, mock_confirm, mock_checkbox, mock_get
+    ):
+        """Test successful interactive multiple token deletion"""
+        # Mock the GET request for tokens
+        mock_get_response = MagicMock()
+        mock_get_response.json.return_value = {
+            "success": True,
+            "result": [
+                {
+                    "id": "token-123",
+                    "name": "Test Token 1",
+                    "status": "active",
+                    "not_before": "2023-01-01T00:00:00Z",
+                    "expires_on": "2023-01-15T12:00:00Z",
+                },
+                {
+                    "id": "token-456",
+                    "name": "Test Token 2",
+                    "status": "active",
+                    "not_before": "2023-01-01T00:00:00Z",
+                    "expires_on": "2023-01-15T12:00:00Z",
+                },
+            ],
+        }
+        mock_get_response.raise_for_status.return_value = mock_get_response
+        mock_get.return_value = mock_get_response
+
+        # Mock the user selection (multiple tokens) and confirmation
+        mock_checkbox.return_value.ask.return_value = [
+            "Test Token 1 (token-12...) - active",
+            "Test Token 2 (token-45...) - active",
+        ]
+        mock_confirm.return_value.ask.return_value = True
+
+        # Mock the DELETE requests
+        mock_delete_response = MagicMock()
+        mock_delete_response.json.return_value = {"success": True}
+        mock_delete_response.raise_for_status.return_value = mock_delete_response
+        mock_delete.return_value = mock_delete_response
+
+        runner = CliRunner()
+        with patch.dict(
+            os.environ,
+            {"CLOUDFLARE_EMAIL": "test@example.com", "CLOUDFLARE_API_KEY": "test-key"},
+        ):
+            result = runner.invoke(app, ["delete", "test-account"])
+            assert result.exit_code == 0
+            assert "Success! Deleted 2 tokens:" in result.stdout
+            assert "token-123" in result.stdout
+            assert "token-456" in result.stdout
 
     @patch("cflr.tokens.httpx.delete")
     @patch("cflr.tokens.questionary.confirm")
