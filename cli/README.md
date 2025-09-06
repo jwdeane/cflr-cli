@@ -133,3 +133,16 @@ $ cflr tokens info :account_id                        # interactive select, then
 Notes:
 - The list view includes Created and Last Used columns (UTC, YYYY-MM-DD HH:MM).
 - The info view renders token metadata and a table of scopes (permission/resource).
+
+### `$ user-tokens`
+
+Manage user-scoped tokens for the authenticated user.
+
+```sh
+$ cflr user-tokens --help
+$ cflr user-tokens list
+$ cflr user-tokens list --json                  # raw JSON output
+$ cflr user-tokens info :token_id               # show details & scopes for a user token
+$ cflr user-tokens delete :token_id -y          # delete by ID (non-interactive)
+$ cflr user-tokens delete                       # interactive multi-select + confirm
+```
