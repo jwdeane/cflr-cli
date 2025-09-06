@@ -55,6 +55,26 @@ def test_tokens_list_success(monkeypatch):
     assert "2024-01-05" in result.output
 
 
+def test_tokens_list_json(monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_EMAIL", "user@example.com")
+    monkeypatch.setenv("CLOUDFLARE_API_KEY", "abc123")
+
+    tokens = [
+        {"id": "t1", "name": "build-bot", "status": "active"},
+    ]
+
+    def fake_get(url, headers):  # noqa: ARG001
+        return FakeResponse(_ok(tokens))
+
+    monkeypatch.setattr("cflr.tokens.httpx.get", fake_get)
+
+    runner = CliRunner()
+    result = runner.invoke(app, ["tokens", "list", "acc_123", "--json"])  # json output
+
+    assert result.exit_code == 0
+    assert '"id": "t1"' in result.output
+
+
 def test_tokens_delete_success_by_id(monkeypatch):
     monkeypatch.setenv("CLOUDFLARE_EMAIL", "user@example.com")
     monkeypatch.setenv("CLOUDFLARE_API_KEY", "abc123")

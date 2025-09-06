@@ -120,10 +120,12 @@ Manage account-level tokens for an account. Requires Global API Key auth (same e
 ```sh
 $ cflr tokens --help
 $ cflr tokens list :account_id
+$ cflr tokens list :account_id --json                 # raw JSON output
 $ cflr tokens delete :account_id :token_id            # delete by ID (non-interactive)
 $ cflr tokens delete :account_id :id1 :id2 -y         # delete multiple by IDs (skips confirm)
 $ cflr tokens delete :account_id                      # interactive multi-select + confirm
 $ cflr tokens info :account_id :token_id              # show details & scopes for a token
+$ cflr tokens info :account_id :token_id --json       # raw JSON output
 $ cflr tokens info :account_id                        # interactive select, then show details
 ```
 

@@ -60,6 +60,31 @@ def test_token_info_by_id(monkeypatch):
     assert "zone.dns.write" in result.output
 
 
+def test_token_info_json(monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_EMAIL", "user@example.com")
+    monkeypatch.setenv("CLOUDFLARE_API_KEY", "abc123")
+
+    token = {
+        "id": "t1",
+        "name": "build-bot",
+        "status": "active",
+        "scopes": [],
+    }
+
+    def fake_get(url, headers):  # noqa: ARG001
+        return FakeResponse(_ok(token))
+
+    monkeypatch.setattr("cflr.tokens.httpx.get", fake_get)
+
+    runner = CliRunner()
+    result = runner.invoke(
+        app, ["tokens", "info", "acc", "t1", "--json"]
+    )  # json output
+
+    assert result.exit_code == 0
+    assert '"id": "t1"' in result.output
+
+
 def test_token_info_interactive(monkeypatch):
     monkeypatch.setenv("CLOUDFLARE_EMAIL", "user@example.com")
     monkeypatch.setenv("CLOUDFLARE_API_KEY", "abc123")

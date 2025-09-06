@@ -68,15 +68,19 @@ def _get_token(account_id: str, token_id: str):
 
 
 @app.command(name="list")
-def list_tokens(account_id: str, debug: bool = False):
+def list_tokens(
+    account_id: str,
+    json_out: bool = typer.Option(False, "--json", help="Output raw JSON"),
+    debug: bool = False,
+):
     """
     List account-level tokens for the account
     """
     data = _get_tokens(account_id)
 
-    if debug:
+    if json_out or debug:
         print_json(data=data)
-        raise typer.Exit(1)
+        raise typer.Exit(0)
 
     table = Table()
     table.add_column("ID", style="cyan")
@@ -177,6 +181,7 @@ def delete_token(
 def token_info(
     account_id: str,
     token_id: str | None = typer.Argument(None),
+    json_out: bool = typer.Option(False, "--json", help="Output raw JSON"),
     debug: bool = False,
 ):
     """
@@ -197,7 +202,7 @@ def token_info(
 
     data = _get_token(account_id, token_id)
 
-    if debug:
+    if json_out or debug:
         print_json(data=data)
         raise typer.Exit(0)
 
