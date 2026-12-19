@@ -5,7 +5,8 @@ A collection of commands for working with a Cloudflare account.
 ## Features
 
 - **SSO Management**: Toggle SSO email domains for Enterprise accounts
-- **Token Management**: List and delete account-level API tokens with multi-select support
+- **Account Token Management**: List and delete account-level API tokens with multi-select support
+- **User Token Management**: List and delete user-scoped API tokens with multi-select support
 
 This package authenticates against the [Cloudflare API](https://developers.cloudflare.com/api/) using environment variables. For managing these securely consider the excellent [cf-vault](https://github.com/jacobbednarz/cf-vault) project.
 
@@ -114,6 +115,67 @@ When running `cflr tokens delete :account_id` without specifying `--token-id`, y
 #### Token Information Display
 
 The `info` command provides comprehensive token details in a beautifully formatted display:
+
+- **Basic Information**: Token ID, name, status, validity period
+- **IP Restrictions**: Allowed and blocked IP addresses/CIDRs (if configured)
+- **Scope Analysis**: Detailed permission groups and resource access
+- **Policy Trees**: Visual representation of token policies with effects (allow/deny)
+
+The interactive mode shows a selection list when no `--token-id` is specified, making it easy to explore token details without remembering token IDs.
+
+### `$ user-tokens`
+
+- API endpoints: `/user/tokens` (documented)
+  - Requires [Global API Key](https://developers.cloudflare.com/fundamentals/api/get-started/keys/) environment variables to be set.
+  - Requires "API Tokens Read" and "API Tokens Write" permissions.
+
+`list`/`delete`/`info` User-scoped API tokens. Delete supports interactive multi-select for bulk operations, info displays detailed token information including scopes.
+
+#### Why is this useful
+
+Manage user-scoped API tokens programmatically. Useful for:
+- **Personal token auditing**: List all your user-scoped tokens with their status and validity periods
+- **Personal token cleanup**: Safely delete multiple expired or unused personal tokens in bulk
+- **Personal security management**: Quick removal of compromised or unnecessary personal tokens
+- **Personal scope analysis**: View detailed token permissions, policies, and IP restrictions for your user tokens
+
+#### Usage
+
+```sh
+$ cflr user-tokens --help
+
+# List all user-scoped tokens
+$ cflr user-tokens list
+
+# Delete user tokens interactively (shows multi-select checkbox interface)
+$ cflr user-tokens delete
+
+# Delete a specific user token directly
+$ cflr user-tokens delete --token-id :token_id
+
+# View detailed user token information (interactive selection)
+$ cflr user-tokens info
+
+# View specific user token information directly
+$ cflr user-tokens info --token-id :token_id
+
+# View raw API response for debugging
+$ cflr user-tokens list --debug
+$ cflr user-tokens info --token-id :token_id --debug
+```
+
+#### Interactive Multi-Select Deletion
+
+When running `cflr user-tokens delete` without specifying `--token-id`, you'll see a checkbox interface:
+
+- Use **Space** to select/deselect tokens
+- Use **Enter** to confirm your selection
+- Select multiple tokens for efficient bulk deletion
+- Each token is processed individually with detailed success/failure reporting
+
+#### User Token Information Display
+
+The `info` command provides comprehensive user token details in a beautifully formatted display:
 
 - **Basic Information**: Token ID, name, status, validity period
 - **IP Restrictions**: Allowed and blocked IP addresses/CIDRs (if configured)

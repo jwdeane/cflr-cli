@@ -63,10 +63,23 @@ Required for SSO commands:
 
 ## Development Guidelines
 
+### Code Quality Requirements
+- ALWAYS run `just check` (or equivalent lint + format + test commands) before any commit
+- All code must pass linting, formatting, and tests before being committed
+- Fix any code quality issues immediately - never commit with failing checks
+- Use `just lint-fix` and `just format` to automatically fix issues when possible
+
+### Documentation Requirements
+- ALWAYS update the README.md when adding new functionality or commands
+- Include usage examples, API endpoints, and explanations of why the feature is useful
+- Document any new environment variables or configuration requirements
+- Update help text and command descriptions to be clear and comprehensive
+
 ### Git Workflow
 - All changes must follow atomic commits - each commit should contain a complete, self-contained change
 - Use Conventional Commit messages for clear commit history
 - Ensure codebase remains in working state after each commit
+- Run code quality checks before every commit (never skip this step)
 
 ## Deployment
 
